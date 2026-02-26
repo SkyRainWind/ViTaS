@@ -37,7 +37,7 @@ def main():
 
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--save_freq", type=int, default=int(5e5))
-    parser.add_argument("--eval_every", type=int, default=int(4096)) # TODO: back to default as 2e5
+    parser.add_argument("--eval_every", type=int, default=int(200000)) # TODO: back to default as 2e5
     parser.add_argument("--total_timesteps", type=int, default=int(3e6)) # choices: 3e6, 6e6
     
     parser.add_argument("--wandb_dir", type=str, default="./wandb/")

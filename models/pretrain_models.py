@@ -129,7 +129,6 @@ class CNNEncoder(nn.Module):
         self.env_name = env_name
         self.structure = structure
 
-        print('www ', self.structure)
         if(self.structure == 'drqv2'):
             # convnet.0/2/4/6.weight/bias
             self.convnet = nn.Sequential(nn.Conv2d(in_channels, 32, 3, stride=2),
@@ -149,7 +148,6 @@ class CNNEncoder(nn.Module):
                 )
             self.apply(weight_init)
         else:   # ppo
-            print('wtf ', in_channels)
             self.conv1 = nn.Conv2d(in_channels, encoder_dim//8, 4, stride=2, padding=1)
             self.conv2 = nn.Conv2d(encoder_dim//8, encoder_dim//4, 4, stride=2, padding=1)
             if key == 'image':

@@ -96,11 +96,12 @@ class PPO_CNN(OnPolicyAlgorithm):
         clip_range_vf: Union[None, float, Schedule] = None,
         normalize_advantage: bool = True,
         ent_coef: float = 0.0,
-        vae_coef: float = 0.01,
+        vae_coef: float = 0.001,
         vf_coef: float = 0.5,
         contrastive_coef: float = 0.1,
         max_grad_norm: float = 0.5,
         use_sde: bool = False,
+        vae_freq: int = 200,
         sde_sample_freq: int = -1,
         target_kl: Optional[float] = None,
         stats_window_size: int = 100,
@@ -203,8 +204,8 @@ class PPO_CNN(OnPolicyAlgorithm):
         self.rollout_length = rollout_length
         self.vae_coef = vae_coef
         self.use_vae = use_vae
+        self.vae_freq = vae_freq
         self.time_contrastive = time_contrastive
-        self.policy_kwargs = policy_kwargs
 
         if _init_setup_model:
             self.cnn_image = cnn_image
@@ -214,7 +215,7 @@ class PPO_CNN(OnPolicyAlgorithm):
                 self.cnn_tactile_optimizer = th.optim.Adam(self.cnn_tactile.parameters(), lr=1e-4)
                 if self.use_vae:
                     self.vae = vae
-                    self.vae_optimizer = th.optim.Adam(self.vae.parameters(), lr=1e-4)
+                    self.vae_optimizer = th.optim.Adam(self.vae.parameters(), lr=1e-5)
 
             self._setup_model()
 
@@ -375,7 +376,6 @@ class PPO_CNN(OnPolicyAlgorithm):
                         contrastive_loss = th.tensor(0)
                         vae_loss = th.tensor(0)
                     else: # calculate contrastive loss alternately according to granularity
-                       # TODO: not forget to switch image and tactile every (e.g. 100) times
                         obs1, obs2 = obses_image.clone(), obses_tactile.clone()
                         self.lst_timestep += 1
                         if(self.lst_timestep > self.contrastive_switch_limit):
@@ -385,7 +385,7 @@ class PPO_CNN(OnPolicyAlgorithm):
                            obs1, obs2 = obs2, obs1
 
                         contrastive_loss = self.infonce(obs1, obs2)
-                        if self.use_vae:
+                        if self.use_vae and epoch % self.vae_freq == 0:
                             # get embedding
                             # vt_torch: ["image": [512, 12, 64, 64], "tactile1": [512, 12, 32, 32]]
                             vt_torch = vt_load(observations, frame_stack=self.policy_kwargs['frame_stack'])
@@ -436,7 +436,6 @@ class PPO_CNN(OnPolicyAlgorithm):
                 # TODO: check contrastive loss, ablation study
                 if(obses_image.shape[0] > 1 and self.num_timesteps > self.contrastive_limit and not self.image_only):
                     # print('use loss: policy loss + contrastive loss')                    # loss = loss_policy + self.contrastive_coef * contrastive_loss # we set contrastive_coef = 0.01
-                    # print('fuck ',self.num_timesteps, self.contrastive_limit,contrastive_loss)
                     loss = loss_policy
                     loss = loss + self.contrastive_coef * contrastive_loss + self.vae_coef * vae_loss
                 else:
@@ -468,9 +467,8 @@ class PPO_CNN(OnPolicyAlgorithm):
                     self.infonce_optimizer.step()
                     self.cnn_tactile_optimizer.step()
                     # self.features_extractor_optimizer.step()
-                    if self.use_vae:
+                    if self.use_vae and epoch % self.vae_freq == 0:
                         self.vae_optimizer.step()
-                        self.policy_optimizer.step()
 
                 # net = self.policy.features_extractor
                 # print('after: --------------------')

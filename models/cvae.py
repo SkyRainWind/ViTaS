@@ -103,7 +103,7 @@ class CVAE(nn.Module):
                       target,
                       mu,
                       log_var) -> dict:
-        recons_loss =F.mse_loss(recon, target)
+        recons_loss = F.mse_loss(recon, target)
         kld_loss = torch.mean(-0.5 * torch.sum(1 + log_var - mu ** 2 - log_var.exp(), dim = 1), dim = 0)
         return recons_loss, kld_loss
 
