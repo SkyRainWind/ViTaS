@@ -79,7 +79,7 @@ class Decoder(nn.Module):
 class CVAE(nn.Module):
     def __init__(self, latent_dim, in_channels, out_channels):
         super(CVAE, self).__init__()
-        self.projector_c = nn.Linear(256 * 64 * 2, latent_dim)
+        self.projector_c = nn.Linear(81 * 64 * 2, latent_dim)
         
         self.projector_mu = nn.Linear(512 * 4, latent_dim)
         self.projector_logvar = nn.Linear(512 * 4, latent_dim)

@@ -102,7 +102,7 @@ def main():
 
     # extra training settings
     parser.add_argument("--note", default="No special notes")
-    parser.add_argument("--structure", default="ppo", choices=["drqv2", "ppo"])
+    parser.add_argument("--structure", default="drqv2", choices=["drqv2", "ppo"])
 
     # contrastive learning settings
     parser.add_argument("--contrastive_limit", type=int, default=(int)(0)) # 0 is way better for training
